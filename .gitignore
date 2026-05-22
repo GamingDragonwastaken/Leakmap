@@ -1,0 +1,16 @@
+node_modules
+.next
+dist
+.turbo
+.env
+.env.local
+apps/web/.env
+packages/db/.env
+!/.env.example
+packages/db/prisma/*.db
+packages/db/prisma/*.db-journal
+*.log
+.DS_Store
+coverage
+.vercel
+*.tsbuildinfo

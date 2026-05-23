@@ -1,8 +1,10 @@
 import { auth } from "@/auth";
 import { SiteHeader } from "@/components/site-header";
+import { isPlatformBillingConfigured } from "@/lib/billing";
 import { isStripeConfigured } from "@/lib/stripe";
 import { prisma } from "@leakmap/db";
 import { redirect } from "next/navigation";
+import { SiteFooter } from "@/components/site-footer";
 import { SettingsClient } from "./settings-client";
 
 export default async function SettingsPage({
@@ -27,10 +29,11 @@ export default async function SettingsPage({
   return (
     <>
       <SiteHeader />
-      <main className="mx-auto max-w-2xl px-4 py-12">
+      <main className="mx-auto flex-1 max-w-2xl px-4 py-12">
         <h1 className="text-3xl font-semibold text-white">Settings</h1>
         <SettingsClient
           stripeConfigured={isStripeConfigured()}
+          billingConfigured={isPlatformBillingConfigured()}
           connected={Boolean(connection)}
           stripeAccountId={connection?.stripeAccountId}
           plan={subscription?.plan ?? "free"}
@@ -42,6 +45,7 @@ export default async function SettingsPage({
           flash={params.stripe ?? params.billing}
         />
       </main>
+      <SiteFooter />
     </>
   );
 }

@@ -7,11 +7,14 @@ Sellable, acquisition-ready micro-SaaS asset. Built for portfolio depth and clea
 ## Quick start
 
 ```bash
-cp .env.example .env   # edit AUTH_SECRET if needed
+cp .env.example .env   # Neon DATABASE_URL + AUTH_SECRET (free tier)
 npx pnpm@9.15.0 install
 npx pnpm@9.15.0 db:push
+npx pnpm@9.15.0 db:seed
 npx pnpm@9.15.0 dev
 ```
+
+**Deploy (Vercel + Neon + Stripe):** see **[docs/DEPLOY.md](./docs/DEPLOY.md)**.
 
 Open [http://localhost:3000](http://localhost:3000).
 

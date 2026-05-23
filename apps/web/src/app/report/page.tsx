@@ -12,7 +12,7 @@ export default async function ReportPage() {
 
   return (
     <div className="report-print mx-auto max-w-3xl px-4 py-12 text-gray-900 bg-white min-h-screen">
-      <p className="print:hidden text-sm text-gray-500 mb-6">
+      <p className="no-print text-sm text-gray-500 mb-6">
         Use Ctrl+P (Cmd+P) to save as PDF. This view is optimized for print.
       </p>
       <h1 className="text-2xl font-bold">LeakMap — Revenue Leak Report</h1>

@@ -3,6 +3,8 @@ import { SiteHeader } from "@/components/site-header";
 import { getLeakMapForUser } from "@/lib/leak-data";
 import { prisma } from "@leakmap/db";
 import { redirect } from "next/navigation";
+import { SourceBadge } from "@/components/source-badge";
+import { SiteFooter } from "@/components/site-footer";
 import { DashboardClient } from "./dashboard-client";
 
 export default async function DashboardPage() {
@@ -18,7 +20,10 @@ export default async function DashboardPage() {
     <>
       <SiteHeader />
       <main className="mx-auto max-w-6xl px-4 py-12">
-        <h1 className="text-3xl font-semibold text-white">Revenue Leak Map</h1>
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="text-3xl font-semibold text-white">Revenue Leak Map</h1>
+          <SourceBadge source={source} />
+        </div>
         <p className="mt-2 text-gray-400">
           {connection?.lastSyncAt
             ? `Last synced ${connection.lastSyncAt.toLocaleString()}`
@@ -32,6 +37,7 @@ export default async function DashboardPage() {
           />
         </div>
       </main>
+      <SiteFooter />
     </>
   );
 }

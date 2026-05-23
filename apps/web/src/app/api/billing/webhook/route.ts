@@ -21,7 +21,15 @@ export async function POST(request: Request) {
 
   if (event.type === "checkout.session.completed") {
     const session = event.data.object as Stripe.Checkout.Session;
-    const userId = session.metadata?.userId;
+    let userId = session.metadata?.userId ?? session.client_reference_id ?? undefined;
+
+    if (!userId && session.customer_details?.email) {
+      const user = await prisma.user.findUnique({
+        where: { email: session.customer_details.email },
+      });
+      userId = user?.id;
+    }
+
     const customerId = session.customer as string | null;
     const subId = session.subscription as string | null;
     if (userId) {

@@ -1,8 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { useToast } from "@/components/toast";
 
 export function WaitlistForm() {
+  const { push } = useToast();
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState<"idle" | "loading" | "ok" | "error">("idle");
 
@@ -14,8 +16,14 @@ export function WaitlistForm() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email }),
     });
-    setStatus(res.ok ? "ok" : "error");
-    if (res.ok) setEmail("");
+    if (res.ok) {
+      setStatus("ok");
+      setEmail("");
+      push("You're on the waitlist.");
+    } else {
+      setStatus("error");
+      push("Could not join waitlist. Try again.", "error");
+    }
   }
 
   return (

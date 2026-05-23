@@ -9,6 +9,7 @@ packages/db/.env
 !/.env.example
 packages/db/prisma/*.db
 packages/db/prisma/*.db-journal
+packages/db/prisma/prisma/
 *.log
 .DS_Store
 coverage

@@ -1,6 +1,6 @@
 # LeakMap — Agent Handoff (canonical)
 
-**Last updated:** 2026-05-23  
+**Last updated:** 2026-05-24  
 **Obsidian mirror:** `Obsidian Vault/01 Projects/LeakMap - Agent Transfer.md` — keep in sync when changing direction, phase, or conventions.
 
 ## Read first
@@ -22,6 +22,7 @@ Build a **sellable acquisition asset**: Revenue Leak Map + Leak Index for Stripe
 | 1 Stripe + webhooks + auth + DB | **Done** (requires env keys for live Stripe) |
 | 2 Recovery sequences + report export | **Done** (email dry-run without Resend) |
 | 3 Data room + sale page | **Done** (core docs) |
+| 4 Deploy plumbing | **In progress** — `docs/DEPLOY.md`, Vercel config, Payment Link billing, Postgres |
 
 ## Repo layout
 
@@ -61,8 +62,14 @@ See `docs/data-room/` and Obsidian Decisions Log.
 
 ## Session changelog
 
-### 2026-05-23
+### 2026-05-24 (deploy path)
 
-- Approved LeakMap; started scaffold.
-- Created Obsidian project cluster + this handoff.
-- Implemented `@leakmap/leak-engine` with Leak Index + demo data + tests.
+- Postgres schema (Neon production); `apps/web/vercel.json` monorepo build.
+- Stripe Payment Link checkout + webhook unlock via `client_reference_id` / email.
+- `docs/DEPLOY.md` — GitHub → Neon → Vercel → Stripe checklist.
+
+### 2026-05-23 (v1 + offline refinements)
+
+- Full v1 shipped: auth, Prisma, Stripe/billing APIs, dashboard, data room, git on `main`.
+- Offline polish: FAQ, comparison table, toasts, footer, recovery toggles, health API, rate limit, seed, security headers.
+- Obsidian: `01 Projects/LeakMap/` dedicated cluster — see `_INDEX - Master Hub.md`.

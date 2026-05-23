@@ -9,6 +9,25 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: leakmap
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/leakmap
+      DIRECT_URL: postgresql://postgres:postgres@localhost:5432/leakmap
+      AUTH_SECRET: ci-build-secret-minimum-32-characters-long
+      NEXT_PUBLIC_APP_URL: http://localhost:3000
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -20,15 +39,7 @@ jobs:
           cache: "pnpm"
       - run: pnpm install --frozen-lockfile || pnpm install
       - run: pnpm db:generate
-        env:
-          DATABASE_URL: "file:./packages/db/prisma/ci.db"
+      - run: pnpm --filter @leakmap/db exec prisma db push
       - run: pnpm typecheck
-        env:
-          DATABASE_URL: "file:./packages/db/prisma/ci.db"
-          AUTH_SECRET: "ci-build-secret-minimum-32-characters-long"
       - run: pnpm test
       - run: pnpm --filter @leakmap/web build
-        env:
-          DATABASE_URL: "file:./packages/db/prisma/ci.db"
-          AUTH_SECRET: "ci-build-secret-minimum-32-characters-long"
-          NEXT_PUBLIC_APP_URL: "http://localhost:3000"

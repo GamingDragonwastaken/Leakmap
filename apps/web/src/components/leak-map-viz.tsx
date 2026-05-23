@@ -23,26 +23,32 @@ export function LeakMapViz({ snapshot, selectedId, onSelect }: LeakMapVizProps) 
   return (
     <div className="space-y-6">
       <div className="relative overflow-hidden rounded-2xl border border-[var(--color-panel-border)] bg-[var(--color-panel)] p-6">
-        <div className="mb-6 flex items-center justify-between">
-          <div>
-            <p className="text-xs uppercase tracking-widest text-gray-500">MRR in</p>
-            <p className="text-2xl font-semibold text-emerald-400 tabular-nums">
-              {formatUsd(snapshot.mrrIn)}
-            </p>
+        <div className="mb-8">
+          <div className="flex items-center justify-between gap-4">
+            <div>
+              <p className="text-xs uppercase tracking-widest text-gray-500">MRR in</p>
+              <p className="text-2xl font-semibold text-emerald-400 tabular-nums">
+                {formatUsd(snapshot.mrrIn)}
+              </p>
+            </div>
+            <div className="text-right">
+              <p className="text-xs uppercase tracking-widest text-gray-500">Total leak</p>
+              <p className="text-2xl font-semibold text-rose-400 tabular-nums">
+                −{formatUsd(snapshot.totalLeakMonthly)}
+              </p>
+            </div>
           </div>
-          <motion.div
-            className="h-px flex-1 mx-8 bg-gradient-to-r from-emerald-500/60 via-sky-500/40 to-transparent"
-            initial={{ scaleX: 0 }}
-            animate={{ scaleX: 1 }}
-            transition={{ duration: 1, delay: 0.2 }}
-            style={{ transformOrigin: "left" }}
-          />
-          <div className="text-right">
-            <p className="text-xs uppercase tracking-widest text-gray-500">Total leak</p>
-            <p className="text-2xl font-semibold text-rose-400 tabular-nums">
-              −{formatUsd(snapshot.totalLeakMonthly)}
-            </p>
+          <div className="relative mt-4 h-3 overflow-hidden rounded-full bg-gray-800">
+            <motion.div
+              className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-emerald-500 via-sky-500/80 to-rose-500"
+              initial={{ width: "100%" }}
+              animate={{ width: `${Math.max(8, 100 - (snapshot.totalLeakMonthly / snapshot.mrrIn) * 100)}%` }}
+              transition={{ duration: 1.2, ease: "easeOut" }}
+            />
           </div>
+          <p className="mt-2 text-center text-xs text-gray-500">
+            Revenue flow — width shows retained MRR after leaks
+          </p>
         </div>
 
         <div className="grid gap-3">

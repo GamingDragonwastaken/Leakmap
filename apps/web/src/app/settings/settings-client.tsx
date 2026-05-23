@@ -1,9 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import { RecoveryToggles } from "@/components/recovery-toggles";
+import { useToast } from "@/components/toast";
 
 interface SettingsClientProps {
   stripeConfigured: boolean;
+  billingConfigured: boolean;
   connected: boolean;
   stripeAccountId?: string;
   plan: string;
@@ -13,12 +16,14 @@ interface SettingsClientProps {
 
 export function SettingsClient({
   stripeConfigured,
+  billingConfigured,
   connected,
   stripeAccountId,
   plan,
   recoveryConfigs,
   flash,
 }: SettingsClientProps) {
+  const { push } = useToast();
   const [billingLoading, setBillingLoading] = useState(false);
 
   async function disconnect() {
@@ -31,7 +36,11 @@ export function SettingsClient({
     const res = await fetch("/api/billing/checkout", { method: "POST" });
     const data = await res.json();
     setBillingLoading(false);
-    if (data.url) window.location.href = data.url;
+    if (data.url) {
+      window.location.href = data.url;
+    } else {
+      push(data.error ?? "Billing unavailable", "error");
+    }
   }
 
   return (
@@ -76,7 +85,7 @@ export function SettingsClient({
         <p className="mt-2 text-sm text-gray-400">
           Current: <span className="text-white capitalize">{plan}</span>
         </p>
-        {plan !== "pro" && stripeConfigured && (
+        {plan !== "pro" && billingConfigured && (
           <button
             type="button"
             onClick={upgrade}
@@ -91,16 +100,10 @@ export function SettingsClient({
       {recoveryConfigs.length > 0 && (
         <section className="rounded-2xl border border-[var(--color-panel-border)] bg-[var(--color-panel)] p-6">
           <h2 className="text-lg font-semibold text-white">Recovery sequences</h2>
-          <ul className="mt-4 space-y-2 text-sm">
-            {recoveryConfigs.map((c) => (
-              <li key={c.category} className="flex justify-between text-gray-300">
-                <span>{c.category.replace(/_/g, " ")}</span>
-                <span>
-                  {c.enabled ? "on" : "off"} · {c.emailsSent} emails
-                </span>
-              </li>
-            ))}
-          </ul>
+          <p className="mt-1 text-sm text-gray-500">
+            Toggle automated dunning per leak type. Emails send when Resend is configured.
+          </p>
+          <RecoveryToggles configs={recoveryConfigs} />
         </section>
       )}
     </div>

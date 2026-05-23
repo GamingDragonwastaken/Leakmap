@@ -1,4 +1,9 @@
 import { auth } from "@/auth";
+import {
+  buildPaymentLinkCheckoutUrl,
+  isPaymentLinkConfigured,
+  isPlatformBillingConfigured,
+} from "@/lib/billing";
 import { getStripe, isStripeConfigured } from "@/lib/stripe";
 import { prisma } from "@leakmap/db";
 import { NextResponse } from "next/server";
@@ -7,6 +12,15 @@ export async function POST() {
   const session = await auth();
   if (!session?.user?.id || !session.user.email) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  if (!isPlatformBillingConfigured()) {
+    return NextResponse.json({ error: "Billing not configured" }, { status: 503 });
+  }
+
+  if (isPaymentLinkConfigured()) {
+    const url = buildPaymentLinkCheckoutUrl(session.user.id, session.user.email);
+    return NextResponse.json({ url });
   }
 
   if (!isStripeConfigured()) {

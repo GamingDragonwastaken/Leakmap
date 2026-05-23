@@ -1,6 +1,7 @@
 {
   "name": "leakmap",
   "private": true,
+  "license": "SEE LICENSE IN LICENSE",
   "scripts": {
     "dev": "pnpm --filter @leakmap/web dev",
     "build": "pnpm db:generate && pnpm --filter @leakmap/web build",

@@ -40,4 +40,8 @@ Read **`docs/AGENT-HANDOFF.md`** first. Obsidian: `01 Projects/LeakMap - Agent T
 
 ## License
 
-Private / TBD for sale.
+Source-available under the [**PolyForm Noncommercial License 1.0.0**](./LICENSE).
+
+You may **view, fork, modify, and use this software for personal, educational, or noncommercial purposes**. **Commercial use** — including running it as a paid service, embedding it in a commercial product, or any use intended for commercial advantage — **requires a separate commercial license**. Contact the maintainer to discuss terms.
+
+Copyright © 2026 LeakMap. All commercial rights reserved by the author.

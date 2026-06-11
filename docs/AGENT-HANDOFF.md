@@ -1,6 +1,6 @@
 # LeakMap — Agent Handoff (canonical)
 
-**Last updated:** 2026-05-24  
+**Last updated:** 2026-06-11  
 **Obsidian mirror:** `Obsidian Vault/01 Projects/LeakMap - Agent Transfer.md` — keep in sync when changing direction, phase, or conventions.
 
 ## Read first
@@ -20,35 +20,43 @@ Build a **sellable acquisition asset**: Revenue Leak Map + Leak Index for Stripe
 |-------|--------|
 | 0 Foundation | **Done** |
 | 1 Stripe + webhooks + auth + DB | **Done** (requires env keys for live Stripe) |
-| 2 Recovery sequences + report export | **Done** (email dry-run without Resend) |
-| 3 Data room + sale page | **Done** (core docs) |
-| 4 Deploy plumbing | **In progress** — `docs/DEPLOY.md`, Vercel config, Payment Link billing, Postgres |
+| 2 Recovery sequences + report export | **Done** — real daily cron + audit trail + Pro gating |
+| 3 Data room + sale page | **Done** (docs 01–09, no numbering gaps) |
+| 4 Deploy plumbing | Code ready. **Deploy intentionally held** until user calls the product complete |
+| 5 Completeness pass (2026-06-11) | **Done** — see changelog below |
 
 ## Repo layout
 
 ```
 leakmap/
-  apps/web/              @leakmap/web — Next.js 15
-  packages/leak-engine/  @leakmap/leak-engine — deterministic logic + tests
-  docs/                  Handoff, architecture, data-room
+  apps/web/              @leakmap/web — Next.js 15 (UI + API + Stripe fetch/map only)
+  packages/leak-engine/  @leakmap/leak-engine — ALL detection, pure + tested (21 tests)
+  packages/db/           @leakmap/db — Prisma schema (Postgres)
+  docs/                  Handoff, architecture, leak-index spec, data-room
 ```
 
 ## Commands
 
 ```bat
-cd c:\Users\anasa\OneDrive\Documents\PROJECTS\Cursor\leakmap
-npx pnpm@9.15.0 install
-npx pnpm@9.15.0 test
-npx pnpm@9.15.0 dev
+cd C:\Users\anasa\Documents\PROJECTS\Cursor\leakmap
+npx --yes pnpm@9.15.0 install
+npx --yes pnpm@9.15.0 test
+npx --yes pnpm@9.15.0 typecheck
+npx --yes pnpm@9.15.0 dev
 ```
 
-Obsidian: `01 Projects/LeakMap - Agent Transfer.md` (mirror this file).
+**Environment gotchas:** use `npx --yes` (plain `npx` hangs on its install prompt) and set
+`CI=true` for non-interactive pnpm. The repo lives under `Documents\` — an empty OneDrive
+twin folder may exist at `OneDrive\Documents\PROJECTS\...`; never work there (it once
+swallowed the whole `packages/` tree; recovered via git).
 
 ## Hard rules
 
-- Leak **detection** lives in `leak-engine` only — not in React components.
+- Leak **detection** lives in `leak-engine` only — the web app fetches and maps, never detects.
+- **No fabricated dollars.** Every amount traces to a Stripe object; forward-looking amounts carry `basis: "projected"` and are labeled in the UI.
 - **No LLM** for classification in v1.
-- Demo mode uses `getDemoLeakMapSnapshot()` — no Stripe required for preview.
+- Demo mode uses `getDemoLeakMapSnapshot()` / `getDemoLeakTrend()` — no Stripe required.
+- Demo credentials login is gated by `isDemoLoginEnabled()` — never re-enable unconditionally in production.
 - Never commit secrets.
 
 ## Rejected products
@@ -56,11 +64,29 @@ Obsidian: `01 Projects/LeakMap - Agent Transfer.md` (mirror this file).
 - ClauseLedger (contract AI) — sale risk
 - RecoverFlow (dunning-only) — not unique enough for buyer conviction
 
-## Open decisions
-
-See `docs/data-room/` and Obsidian Decisions Log.
-
 ## Session changelog
+
+### 2026-06-11 (audit + completeness pass)
+
+- **Recovered** `packages/` source tree (was deleted on disk; restored from git).
+- **Security**: demo login env-gated (`ALLOW_DEMO_LOGIN`); Stripe OAuth tokens AES-256-GCM
+  encrypted at rest (`lib/crypto.ts`, `ENCRYPTION_KEY`).
+- **Honest data layer**: detection rebuilt as pure tested functions in
+  `leak-engine/src/stripe-extract.ts` (disjoint categories, real canceled-trial and
+  involuntary-churn rules via `cancellation_details.reason`, real discount math,
+  pagination, per-customer drill-down items, measured/projected basis).
+  Removed all flat-percentage fabrications.
+- **Leak Index**: piecewise score curve matching the published spec (15.1% leak → 78
+  critical, was 18 "healthy"); bands exported from engine.
+- **Signature UI**: `LeakFlow` Sankey (dollar-proportional ribbons), arc gauge,
+  `LeakTrend` chart fed by stored snapshots, drill-down detail panel, branded report.
+- **Monetization**: Pro gates report export + recovery sequences ($39/mo is no longer a
+  button that buys nothing); daily recovery cron (`/api/cron/recovery`, CRON_SECRET,
+  RecoveryAction audit table, 7-day dedupe).
+- **CI**: fixed pnpm/action-setup conflict (red ✗ on main), strict frozen lockfile,
+  regenerated stale lockfile, added Playwright e2e for public pages.
+- **Docs**: data-room 04 + 08 written, sale page status unstaled, README rewritten,
+  ROI calculator made range-based, comparison table updated to reality.
 
 ### 2026-05-24 (deploy path)
 

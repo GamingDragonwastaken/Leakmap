@@ -45,7 +45,10 @@ npx pnpm@9.15.0 db:seed
 | `DIRECT_URL` | Yes | Neon direct URL (Prisma migrations) |
 | `AUTH_SECRET` | Yes | `openssl rand -base64 32` or any 32+ char secret |
 | `NEXT_PUBLIC_APP_URL` | Yes | `https://YOUR_PROJECT.vercel.app` |
-| `NEXT_PUBLIC_GITHUB_ENABLED` | No | `false` unless using GitHub OAuth |
+| `ALLOW_DEMO_LOGIN` | Yes | Set `false` in production (demo login is an account-takeover vector if left on) |
+| `ENCRYPTION_KEY` | Yes | 32-byte base64 (`openssl rand -base64 32`) — encrypts Stripe tokens at rest |
+| `CRON_SECRET` | Yes | Random secret; Vercel sends it as the cron bearer token for `/api/cron/recovery` |
+| `GITHUB_ID` / `GITHUB_SECRET` | No | Only if enabling GitHub OAuth login (provider auto-enables when both are set) |
 | `STRIPE_SECRET_KEY` | For Connect/billing | `sk_test_...` first |
 | `STRIPE_CONNECT_CLIENT_ID` | For Connect | Stripe Dashboard → Connect |
 | `STRIPE_WEBHOOK_SECRET` | Connect webhooks | From Stripe CLI or Dashboard |

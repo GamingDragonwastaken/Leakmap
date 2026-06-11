@@ -4,9 +4,13 @@ import Credentials from "next-auth/providers/credentials";
 import GitHub from "next-auth/providers/github";
 import { PrismaAdapter } from "@auth/prisma-adapter";
 import { prisma } from "@leakmap/db";
+import { isDemoLoginEnabled } from "@/lib/env";
 
-const providers: NextAuthConfig["providers"] = [
-  Credentials({
+const providers: NextAuthConfig["providers"] = [];
+
+if (isDemoLoginEnabled()) {
+  providers.push(
+    Credentials({
       name: "Demo",
       credentials: {
         email: { label: "Email", type: "email" },
@@ -26,7 +30,8 @@ const providers: NextAuthConfig["providers"] = [
         return { id: user.id, email: user.email, name: user.name };
       },
     }),
-];
+  );
+}
 
 if (process.env.GITHUB_ID && process.env.GITHUB_SECRET) {
   providers.push(

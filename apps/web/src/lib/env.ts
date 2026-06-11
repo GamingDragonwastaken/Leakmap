@@ -24,3 +24,13 @@ export function hasDatabase(): boolean {
 export function hasAuth(): boolean {
   return Boolean(env.authSecret);
 }
+
+/**
+ * Demo credentials sign-in (any email + "demo") is an intentional account-takeover
+ * vector and must never run in production unless explicitly opted in.
+ */
+export function isDemoLoginEnabled(): boolean {
+  if (process.env.ALLOW_DEMO_LOGIN === "true") return true;
+  if (process.env.ALLOW_DEMO_LOGIN === "false") return false;
+  return process.env.NODE_ENV !== "production";
+}

@@ -2,6 +2,7 @@ import { auth } from "@/auth";
 import { getStripe } from "@/lib/stripe";
 import { syncLeakSnapshot } from "@/lib/stripe-sync";
 import { persistLeakSnapshot } from "@/lib/leak-data";
+import { encryptSecret } from "@/lib/crypto";
 import { prisma } from "@leakmap/db";
 import { NextResponse } from "next/server";
 
@@ -35,20 +36,26 @@ export async function GET(request: Request) {
       throw new Error("Incomplete Stripe OAuth response");
     }
 
+    // Tokens encrypted at rest when ENCRYPTION_KEY is set (see lib/crypto.ts).
+    // Day-to-day API calls use the platform key + stripeAccount header, so the
+    // stored token is only needed for deauthorization and future direct calls.
+    const accessToken = encryptSecret(token.access_token);
+    const refreshToken = token.refresh_token ? encryptSecret(token.refresh_token) : null;
+
     const connection = await prisma.stripeConnection.upsert({
       where: { userId: session.user.id },
       create: {
         userId: session.user.id,
         stripeAccountId: token.stripe_user_id,
-        accessToken: token.access_token,
-        refreshToken: token.refresh_token ?? null,
+        accessToken,
+        refreshToken,
         scope: token.scope ?? null,
         livemode: Boolean(token.livemode),
       },
       update: {
         stripeAccountId: token.stripe_user_id,
-        accessToken: token.access_token,
-        refreshToken: token.refresh_token ?? null,
+        accessToken,
+        refreshToken,
         scope: token.scope ?? null,
         livemode: Boolean(token.livemode),
       },

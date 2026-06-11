@@ -1,5 +1,6 @@
 import { auth } from "@/auth";
 import { sendRecoveryEmail } from "@/lib/email";
+import { getUserPlan } from "@/lib/plan";
 import { prisma } from "@leakmap/db";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -27,6 +28,14 @@ export async function POST(request: Request) {
   });
   if (!connection) {
     return NextResponse.json({ error: "Connect Stripe first" }, { status: 400 });
+  }
+
+  const plan = await getUserPlan(session.user.id);
+  if (plan !== "pro") {
+    return NextResponse.json(
+      { error: "Automated recovery sequences are a Pro feature — upgrade in Settings" },
+      { status: 402 },
+    );
   }
 
   const { category, enabled, testEmail } = parsed.data;

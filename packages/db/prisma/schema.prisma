@@ -72,6 +72,20 @@ model StripeConnection {
   leakSnapshots    LeakSnapshot[]
   webhookEvents    WebhookEvent[]
   recoveryConfigs  RecoveryConfig[]
+  recoveryActions  RecoveryAction[]
+}
+
+/// One outbound recovery email — the audit trail and 7-day dedupe source.
+model RecoveryAction {
+  id           String           @id @default(cuid())
+  connectionId String
+  connection   StripeConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  category     String
+  /// Recipient email address.
+  target       String
+  sentAt       DateTime         @default(now())
+
+  @@index([connectionId, category, target, sentAt])
 }
 
 model WebhookEvent {

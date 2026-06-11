@@ -36,8 +36,10 @@ export default function SalePage() {
           <div className="rounded-xl border border-[var(--color-panel-border)] bg-[var(--color-panel)] p-6">
             <h2 className="text-lg font-semibold text-white">Status</h2>
             <p className="mt-2">
-              Phase 0 complete: monorepo, leak-engine, demo UI, documentation. Stripe OAuth and
-              production billing on roadmap.
+              Working software, pre-revenue: Stripe Connect OAuth, webhook-driven leak sync,
+              tested rules engine, recovery email scaffolding, Postgres schema, auth, billing
+              unlock via Stripe Payment Link, CI. Production deploy is the remaining step —
+              intentionally held until the product is complete.
             </p>
           </div>
 

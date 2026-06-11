@@ -2,5 +2,11 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "installCommand": "cd ../.. && corepack enable && npx pnpm@9.15.0 install",
   "buildCommand": "cd ../.. && npx pnpm@9.15.0 db:generate && npx pnpm@9.15.0 --filter @leakmap/web build",
-  "framework": "nextjs"
+  "framework": "nextjs",
+  "crons": [
+    {
+      "path": "/api/cron/recovery",
+      "schedule": "0 9 * * *"
+    }
+  ]
 }

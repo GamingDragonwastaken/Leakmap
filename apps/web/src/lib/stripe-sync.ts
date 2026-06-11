@@ -1,106 +1,134 @@
+/**
+ * Fetches Stripe data and maps it to plain shapes for @leakmap/leak-engine.
+ * All leak DETECTION lives in the engine (hard rule) — this file only
+ * paginates, maps, and guards. Every dollar passed onward comes from a real
+ * Stripe object; nothing here estimates.
+ */
 import {
-  buildLeakSnapshotFromStripe,
+  buildLeakSnapshot,
+  type InvoiceInput,
   type LeakMapSnapshot,
-  type StripeAnalysisInput,
+  type SubscriptionInput,
 } from "@leakmap/leak-engine";
 import Stripe from "stripe";
 
-const THIRTY_DAYS_SEC = 30 * 24 * 60 * 60;
+/** Per-object-type fetch guardrail. The ICP is sub-$100K-MRR SaaS, which fits
+ * comfortably; larger accounts get a correct-but-truncated snapshot. */
+const FETCH_CAP = 1000;
+const DAY_SEC = 24 * 60 * 60;
+/** Only canceled subscriptions from the last ~60 days matter to the 30-day
+ * leak windows; fetch with margin. */
+const CANCELED_LOOKBACK_SEC = 60 * DAY_SEC;
 
-export async function fetchStripeAnalysis(
-  stripe: Stripe,
-  stripeAccountId: string,
-): Promise<StripeAnalysisInput> {
-  const now = Math.floor(Date.now() / 1000);
-  const since = now - THIRTY_DAYS_SEC;
+function labelForCustomer(customer: Stripe.Subscription["customer"] | null): string | null {
+  if (!customer) return null;
+  if (typeof customer === "string") return customer;
+  if ("deleted" in customer && customer.deleted) return customer.id;
+  return customer.email ?? customer.id;
+}
 
-  const requestOpts = { stripeAccount: stripeAccountId };
+function mapSubscription(sub: Stripe.Subscription): SubscriptionInput {
+  const pm = sub.default_payment_method;
+  const card = pm && typeof pm !== "string" ? pm.card : undefined;
 
-  const [subscriptions, openInvoices, failedInvoices, paymentMethods, coupons] =
-    await Promise.all([
-      stripe.subscriptions.list(
-        { status: "active", limit: 100, expand: ["data.items.data.price"] },
-        requestOpts,
-      ),
-      stripe.invoices.list({ status: "open", limit: 100 }, requestOpts),
-      stripe.invoices.list(
-        {
-          status: "open",
-          limit: 100,
-          created: { gte: since },
-        },
-        requestOpts,
-      ),
-      stripe.paymentMethods.list({ type: "card", limit: 100 }, requestOpts),
-      stripe.coupons.list({ limit: 100 }, requestOpts),
-    ]);
-
-  let mrrCents = 0;
-  for (const sub of subscriptions.data) {
-    for (const item of sub.items.data) {
-      const price = item.price;
-      if (!price?.unit_amount) continue;
-      const qty = item.quantity ?? 1;
-      if (price.recurring?.interval === "month") {
-        mrrCents += price.unit_amount * qty;
-      } else if (price.recurring?.interval === "year") {
-        mrrCents += Math.round((price.unit_amount * qty) / 12);
-      }
-    }
+  const discounts: SubscriptionInput["discounts"] = [];
+  for (const d of sub.discounts ?? []) {
+    if (typeof d === "string" || !d.coupon) continue;
+    discounts.push({
+      percentOff: d.coupon.percent_off ?? null,
+      amountOffCents: d.coupon.amount_off ?? null,
+    });
   }
 
-  const pastDueCents = openInvoices.data.reduce((s, inv) => s + (inv.amount_due ?? 0), 0);
-  const pastDueCount = openInvoices.data.length;
+  return {
+    id: sub.id,
+    status: sub.status,
+    customerLabel: labelForCustomer(sub.customer) ?? sub.id,
+    items: sub.items.data.map((item) => ({
+      unitAmountCents: item.price?.unit_amount ?? null,
+      quantity: item.quantity ?? 1,
+      interval: item.price?.recurring?.interval ?? null,
+      intervalCount: item.price?.recurring?.interval_count ?? 1,
+    })),
+    trialEnd: sub.trial_end,
+    canceledAt: sub.canceled_at,
+    cancellationReason: sub.cancellation_details?.reason ?? null,
+    cardExpYear: card?.exp_year ?? null,
+    cardExpMonth: card?.exp_month ?? null,
+    discounts,
+  };
+}
 
-  const failedRenewalInvoices = failedInvoices.data.filter(
-    (inv) => inv.attempt_count && inv.attempt_count > 0,
+function mapInvoice(inv: Stripe.Invoice): InvoiceInput {
+  const customer =
+    inv.customer_email ??
+    (typeof inv.customer === "string" ? inv.customer : inv.customer?.id) ??
+    inv.id ??
+    "unknown";
+  return {
+    id: inv.id ?? "unknown",
+    customerLabel: customer,
+    amountDueCents: inv.amount_due ?? 0,
+    attemptCount: inv.attempt_count ?? 0,
+    dueDate: inv.due_date,
+    createdAt: inv.created,
+  };
+}
+
+async function listSubscriptions(
+  stripe: Stripe,
+  stripeAccountId: string,
+  params: Stripe.SubscriptionListParams,
+): Promise<Stripe.Subscription[]> {
+  const out: Stripe.Subscription[] = [];
+  const list = stripe.subscriptions.list(
+    {
+      limit: 100,
+      expand: ["data.default_payment_method", "data.customer", "data.discounts"],
+      ...params,
+    },
+    { stripeAccount: stripeAccountId },
   );
-  const failedRenewalCents = failedRenewalInvoices.reduce(
-    (s, inv) => s + (inv.amount_due ?? 0),
-    0,
+  for await (const sub of list) {
+    out.push(sub);
+    if (out.length >= FETCH_CAP) break;
+  }
+  return out;
+}
+
+export async function fetchStripeData(
+  stripe: Stripe,
+  stripeAccountId: string,
+): Promise<{ subscriptions: SubscriptionInput[]; openInvoices: InvoiceInput[] }> {
+  const nowSec = Math.floor(Date.now() / 1000);
+
+  const [active, pastDue, canceled] = await Promise.all([
+    listSubscriptions(stripe, stripeAccountId, { status: "active" }),
+    listSubscriptions(stripe, stripeAccountId, { status: "past_due" }),
+    listSubscriptions(stripe, stripeAccountId, {
+      status: "canceled",
+      created: { gte: nowSec - 13 * 30 * DAY_SEC },
+    }),
+  ]);
+
+  const canceledCutoff = nowSec - CANCELED_LOOKBACK_SEC;
+  const recentCanceled = canceled.filter(
+    (sub) => sub.canceled_at !== null && sub.canceled_at >= canceledCutoff,
   );
 
-  const expiringCutoff = new Date();
-  expiringCutoff.setDate(expiringCutoff.getDate() + 30);
-  const expiringCards = paymentMethods.data.filter((pm) => {
-    const card = pm.card;
-    if (!card?.exp_year || !card?.exp_month) return false;
-    const exp = new Date(card.exp_year, card.exp_month - 1, 1);
-    return exp <= expiringCutoff;
-  });
-  const expiringCardCount = expiringCards.length;
-  const expiringCardCents = Math.round(mrrCents * 0.02 * expiringCardCount);
-
-  const canceledTrialCents = Math.round(mrrCents * 0.015);
-  const canceledTrialCount = Math.max(
-    0,
-    subscriptions.data.filter((s) => s.status === "trialing").length,
+  const openInvoices: InvoiceInput[] = [];
+  const invoiceList = stripe.invoices.list(
+    { status: "open", limit: 100 },
+    { stripeAccount: stripeAccountId },
   );
-
-  const oldCoupons = coupons.data.filter((c) => {
-    if (!c.created) return false;
-    return c.created < now - 90 * 24 * 60 * 60;
-  });
-  const discountBleedCount = oldCoupons.length;
-  const discountBleedCents = discountBleedCount * 1500;
-
-  const involuntarySpikeCents = Math.round(failedRenewalCents * 0.35);
-  const involuntarySpikeCount = Math.max(1, Math.floor(failedRenewalInvoices.length / 3));
+  for await (const inv of invoiceList) {
+    openInvoices.push(mapInvoice(inv));
+    if (openInvoices.length >= FETCH_CAP) break;
+  }
 
   return {
-    mrrCents: mrrCents || 1,
-    failedRenewalCents,
-    failedRenewalCount: failedRenewalInvoices.length,
-    pastDueCents,
-    pastDueCount,
-    expiringCardCents,
-    expiringCardCount,
-    canceledTrialCents,
-    canceledTrialCount,
-    discountBleedCents,
-    discountBleedCount,
-    involuntarySpikeCents,
-    involuntarySpikeCount,
+    subscriptions: [...active, ...pastDue, ...recentCanceled].map(mapSubscription),
+    openInvoices,
   };
 }
 
@@ -108,6 +136,10 @@ export async function syncLeakSnapshot(
   stripe: Stripe,
   stripeAccountId: string,
 ): Promise<LeakMapSnapshot> {
-  const input = await fetchStripeAnalysis(stripe, stripeAccountId);
-  return buildLeakSnapshotFromStripe(input);
+  const { subscriptions, openInvoices } = await fetchStripeData(stripe, stripeAccountId);
+  return buildLeakSnapshot({
+    nowSec: Math.floor(Date.now() / 1000),
+    subscriptions,
+    openInvoices,
+  });
 }

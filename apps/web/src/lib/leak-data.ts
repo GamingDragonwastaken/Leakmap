@@ -38,6 +38,38 @@ export async function getLeakMapForUser(userId: string): Promise<{
   return { snapshot: getDemoLeakMapSnapshot(), source: "demo", connectionId: connection.id };
 }
 
+export interface LeakTrendPoint {
+  date: string;
+  leakIndex: number;
+  totalLeakMonthly: number;
+}
+
+/** Last N stored snapshots, oldest → newest, for the trend chart. */
+export async function getLeakTrendForUser(
+  userId: string,
+  take = 12,
+): Promise<LeakTrendPoint[]> {
+  const connection = await prisma.stripeConnection.findUnique({
+    where: { userId },
+    include: {
+      leakSnapshots: {
+        orderBy: { createdAt: "desc" },
+        take,
+        select: { createdAt: true, leakIndex: true, totalLeakCents: true },
+      },
+    },
+  });
+  if (!connection) return [];
+
+  return connection.leakSnapshots
+    .reverse()
+    .map((s) => ({
+      date: s.createdAt.toISOString().slice(0, 10),
+      leakIndex: s.leakIndex,
+      totalLeakMonthly: Math.round(s.totalLeakCents / 100),
+    }));
+}
+
 export async function persistLeakSnapshot(
   connectionId: string,
   snapshot: LeakMapSnapshot,

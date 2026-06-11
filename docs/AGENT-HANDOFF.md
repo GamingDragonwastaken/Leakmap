@@ -66,6 +66,17 @@ swallowed the whole `packages/` tree; recovered via git).
 
 ## Session changelog
 
+### 2026-06-11 (cleanup + ship to main)
+
+- Completeness-pass batch committed as 5 logical commits and **pushed to `main`**
+  (security → engine → UI → business → CI/docs). Working tree clean.
+- **Dependency security**: vitest 3.2.6 (patched line, v4 major deliberately skipped);
+  scoped pnpm override lifts postcss <8.5.10 (XSS advisory) to 8.5.15. Both Dependabot
+  alerts addressed at the source; bot PRs close on rescan.
+- Re-verified after the bumps: 21/21 engine tests, typecheck ×3, prod build, 5/5 e2e.
+- Remaining before public launch: user-driven deploy per `docs/DEPLOY.md`
+  (GitHub → Neon → Vercel → Stripe), live-key Stripe smoke test post-deploy.
+
 ### 2026-06-11 (audit + completeness pass)
 
 - **Recovered** `packages/` source tree (was deleted on disk; restored from git).

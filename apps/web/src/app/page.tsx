@@ -3,7 +3,7 @@ import { getDemoLeakMapSnapshot } from "@leakmap/leak-engine";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { LeakIndexGauge } from "@/components/leak-index-gauge";
-import { LeakMapViz } from "@/components/leak-map-viz";
+import { LeakFlow } from "@/components/leak-flow";
 import { RoiCalculator } from "@/components/roi-calculator";
 import { WaitlistForm } from "@/components/waitlist-form";
 import { ComparisonTable } from "@/components/comparison-table";
@@ -43,7 +43,7 @@ export default function HomePage() {
                 href="/demo"
                 className="rounded-lg bg-sky-600 px-6 py-3 text-sm font-semibold text-white hover:bg-sky-500 transition-colors shadow-lg shadow-sky-900/30"
               >
-                Watch your leaks — live demo
+                Watch your leaks in the live demo
               </Link>
               <Link
                 href="/login"
@@ -77,7 +77,7 @@ export default function HomePage() {
                 Sample workspace — sign in and connect Stripe for your live map.
               </p>
               <div className="mt-8">
-                <LeakMapViz snapshot={demo} />
+                <LeakFlow snapshot={demo} />
               </div>
             </div>
             <RoiCalculator />

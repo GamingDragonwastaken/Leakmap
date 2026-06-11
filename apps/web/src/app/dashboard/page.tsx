@@ -1,6 +1,7 @@
 import { auth } from "@/auth";
 import { SiteHeader } from "@/components/site-header";
-import { getLeakMapForUser } from "@/lib/leak-data";
+import { getLeakMapForUser, getLeakTrendForUser } from "@/lib/leak-data";
+import { getDemoLeakTrend } from "@leakmap/leak-engine";
 import { prisma } from "@leakmap/db";
 import { redirect } from "next/navigation";
 import { SourceBadge } from "@/components/source-badge";
@@ -15,6 +16,10 @@ export default async function DashboardPage() {
   const connection = await prisma.stripeConnection.findUnique({
     where: { userId: session.user.id },
   });
+  const realTrend = await getLeakTrendForUser(session.user.id);
+  // Real history once ≥2 syncs exist; demo curve while the workspace is in demo mode.
+  const trendIsDemo = source === "demo";
+  const trend = trendIsDemo ? getDemoLeakTrend() : realTrend;
 
   return (
     <>
@@ -34,6 +39,8 @@ export default async function DashboardPage() {
             snapshot={snapshot}
             source={source}
             hasStripe={Boolean(connection)}
+            trend={trend}
+            trendIsDemo={trendIsDemo}
           />
         </div>
       </main>

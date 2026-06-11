@@ -3,21 +3,33 @@
 import { useMemo, useState } from "react";
 import { formatUsd } from "@/lib/format";
 
+/**
+ * Recovery model: Stripe smart retries alone recover roughly a third of
+ * involuntary churn. Layering pre-dunning (expiring cards), recovery emails,
+ * and retry alignment on top moves total recovery to ~60–80% in published
+ * dunning benchmarks — so the incremental share attributable to tooling is
+ * ~25–45 percentage points. We show that as a range, not a point estimate.
+ */
+const INCREMENTAL_RECOVERY_LOW = 0.25;
+const INCREMENTAL_RECOVERY_HIGH = 0.45;
+const PRO_PRICE_MONTHLY = 39;
+
 export function RoiCalculator() {
-  const [mrr, setMrr] = useState(15000);
+  const [mrr, setMrr] = useState(28000);
   const [churnPct, setChurnPct] = useState(5);
   const [involuntaryShare, setInvoluntaryShare] = useState(30);
 
-  const { atRisk, recoverable, paybackDays } = useMemo(() => {
+  const { atRisk, recoverLow, recoverHigh, paybackDays } = useMemo(() => {
     const monthlyChurn = mrr * (churnPct / 100);
     const involuntary = monthlyChurn * (involuntaryShare / 100);
-    const recoverableAmount = involuntary * 0.2;
-    const toolCost = 39;
-    const payback = recoverableAmount > 0 ? Math.ceil((toolCost / recoverableAmount) * 30) : 0;
+    const low = involuntary * INCREMENTAL_RECOVERY_LOW;
+    const high = involuntary * INCREMENTAL_RECOVERY_HIGH;
+    const payback = low > 0 ? Math.ceil((PRO_PRICE_MONTHLY / low) * 30) : 0;
     return {
       atRisk: involuntary,
-      recoverable: recoverableAmount,
-      paybackDays: Math.min(payback, 30),
+      recoverLow: low,
+      recoverHigh: high,
+      paybackDays: Math.min(payback, 99),
     };
   }, [mrr, churnPct, involuntaryShare]);
 
@@ -25,7 +37,7 @@ export function RoiCalculator() {
     <div className="rounded-2xl border border-[var(--color-panel-border)] bg-[var(--color-panel)] p-6">
       <h3 className="text-lg font-semibold text-white">ROI calculator</h3>
       <p className="mt-1 text-sm text-gray-400">
-        Estimate incremental recovery vs Stripe retries alone (~35% baseline).
+        Incremental recovery beyond Stripe smart retries (~35% baseline).
       </p>
       <div className="mt-6 space-y-4">
         <label className="block text-sm">
@@ -68,7 +80,7 @@ export function RoiCalculator() {
       </div>
       <dl className="mt-6 grid grid-cols-3 gap-4 border-t border-gray-800 pt-6 text-center">
         <div>
-          <dt className="text-xs text-gray-500">At risk / mo</dt>
+          <dt className="text-xs text-gray-500">Involuntary churn / mo</dt>
           <dd className="mt-1 text-lg font-semibold text-amber-300 tabular-nums">
             {formatUsd(atRisk)}
           </dd>
@@ -76,16 +88,20 @@ export function RoiCalculator() {
         <div>
           <dt className="text-xs text-gray-500">Recoverable / mo</dt>
           <dd className="mt-1 text-lg font-semibold text-emerald-400 tabular-nums">
-            {formatUsd(recoverable)}
+            {formatUsd(recoverLow)}–{formatUsd(recoverHigh)}
           </dd>
         </div>
         <div>
-          <dt className="text-xs text-gray-500">Payback</dt>
+          <dt className="text-xs text-gray-500">Payback vs $39/mo</dt>
           <dd className="mt-1 text-lg font-semibold text-white tabular-nums">
             ~{paybackDays}d
           </dd>
         </div>
       </dl>
+      <p className="mt-4 text-center text-[11px] leading-relaxed text-gray-500">
+        Range = 25–45% incremental recovery over retries alone, per dunning-industry
+        benchmarks. Conservative bound used for payback.
+      </p>
     </div>
   );
 }

@@ -1,9 +1,10 @@
 const ROWS = [
-  { feature: "Unified leak map (6+ sources)", leakmap: true, stripe: false, dunning: false },
+  { feature: "Unified leak map (6 sources)", leakmap: true, stripe: false, dunning: false },
   { feature: "Leak Index (0–100)", leakmap: true, stripe: false, dunning: false },
+  { feature: "Per-customer drill-down per leak", leakmap: true, stripe: "partial", dunning: false },
+  { feature: "Measured vs projected labeling", leakmap: true, stripe: false, dunning: false },
   { feature: "Per-leak fix playbooks", leakmap: true, stripe: false, dunning: "partial" },
-  { feature: "Built for SaaS under $100K MRR", leakmap: true, stripe: true, dunning: false },
-  { feature: "Recovery email sequences", leakmap: true, stripe: "partial", dunning: true },
+  { feature: "Daily recovery email sequences", leakmap: true, stripe: "partial", dunning: true },
   { feature: "Exportable CFO report", leakmap: true, stripe: false, dunning: false },
 ] as const;
 
